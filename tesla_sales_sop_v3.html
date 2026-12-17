@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#e6e6e4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>特斯拉销售每日SOP</title>
+<style>
+:root{
+  --bg:#e6e6e4;--card:#f7f7f5;--ink:#1c1c1c;--muted:#7a7c7b;
+  --line:rgba(28,28,28,.08);--tick:#2a2a28;--tab:72px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;color:var(--ink);
+  background:
+    radial-gradient(900px 480px at 50% -8%, #f3f3f1 0%, transparent 58%),
+    linear-gradient(180deg, #ececea 0%, #e2e2e0 100%);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  touch-action:manipulation;
+}
+button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+.top{
+  position:sticky;top:0;z-index:20;
+  background:rgba(230,230,228,.82);backdrop-filter:blur(18px) saturate(1.1);
+  padding:6px 4px 0;padding-top:calc(6px + env(safe-area-inset-top,0));
+}
+.top-row{display:flex;align-items:center;justify-content:space-between;padding:0 6px 6px}
+.date-nav{display:flex;align-items:center;flex:1}
+.ghost{
+  width:44px;height:44px;border:0;background:none;border-radius:12px;
+  font-size:22px;color:#555;flex:none;
+}
+.ghost:active{background:rgba(28,28,28,.06)}
+.date-wrap{position:relative;flex:1;text-align:center;padding:4px 0}
+.date-wrap b{display:block;font-size:17px}
+.date-wrap small{color:var(--muted);font-size:11px}
+.date-wrap input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+.count{font-size:13px;color:var(--muted);font-weight:650;min-width:48px;text-align:right;padding-right:8px}
+.bar{height:2px;background:rgba(28,28,28,.08)}
+.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.wrap{
+  max-width:560px;margin:auto;
+  padding:12px 16px calc(var(--tab) + 16px + env(safe-area-inset-bottom,0));
+}
+.panel{display:none}
+.panel.on{display:block}
+h2{font-size:12px;letter-spacing:.1em;color:var(--muted);font-weight:700;margin:0 0 8px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+.group-label{
+  position:sticky;top:58px;z-index:5;
+  display:flex;justify-content:space-between;align-items:center;
+  margin:8px -16px 0;padding:8px 16px 6px;
+  font-size:12px;color:var(--muted);font-weight:650;
+  background:var(--bg);
+}
+.group-label:first-child{margin-top:0}
+.check{
+  display:flex;gap:12px;align-items:center;
+  min-height:56px;padding:12px 0 12px 2px;
+  border-bottom:1px solid var(--line);user-select:none;
+}
+.check:active{background:rgba(28,28,28,.04);margin:0 -16px;padding-left:18px;padding-right:16px}
+.tick{
+  width:28px;height:28px;border-radius:50%;flex:none;
+  border:1.5px solid #b8b8b4;display:grid;place-items:center;
+  font-size:14px;color:transparent;transition:.15s;
+}
+.check.done .tick{background:var(--tick);border-color:var(--tick);color:#f4f4f2}
+.check.done .txt{color:#9a9c9a}
+.txt{flex:1;font-size:15px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{
+  border:0;background:var(--card);border-radius:16px;
+  min-height:88px;padding:16px 8px;
+  text-align:center;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 1px 2px rgba(28,28,28,.04);
+}
+.tile:active{transform:scale(.97);background:#efefed}
+.tile strong{display:block;font-size:32px;font-weight:650;letter-spacing:-.04em}
+.tile em{display:block;font-style:normal;font-size:13px;color:var(--muted);margin-top:4px}
+.rates{display:flex;gap:16px;margin:4px 0 22px;color:var(--muted);font-size:13px}
+.rates b{color:var(--ink)}
+textarea{
+  width:100%;border:0;border-radius:14px;background:var(--card);padding:14px;
+  font:inherit;font-size:16px;outline:none;min-height:96px;resize:vertical;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 1px 2px rgba(28,28,28,.04);
+}
+.week{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:22px}
+.w{
+  background:var(--card);border-radius:14px;padding:14px 8px;text-align:center;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 1px 2px rgba(28,28,28,.04);
+}
+.w strong{display:block;font-size:18px}
+.w span{font-size:12px;color:var(--muted)}
+.slot{
+  display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:start;
+  padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;
+}
+.slot time{color:var(--muted);font-size:12px;padding-top:2px}
+.slot.now{background:var(--card);margin:0 -16px;padding:12px 16px;border-radius:12px;border-bottom:0}
+.goals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px}
+.goals label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+.goals input{
+  border:0;background:var(--card);border-radius:12px;padding:14px;
+  font-size:18px;font-weight:650;width:100%;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 1px 2px rgba(28,28,28,.04);
+}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.btn{
+  border:0;background:var(--card);border-radius:14px;min-height:48px;font-size:15px;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 1px 2px rgba(28,28,28,.04);
+}
+.btn.danger{color:#ae4545}
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  background:rgba(236,236,234,.88);backdrop-filter:blur(18px) saturate(1.1);
+  border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0);
+}
+.tabbar button{
+  border:0;background:none;padding:10px 0 8px;color:#8e908e;font-size:12px;font-weight:650;
+}
+.tabbar button.on{color:var(--ink)}
+.tabbar button:active{opacity:.6}
+.toast{
+  position:fixed;left:50%;bottom:calc(var(--tab) + 12px + env(safe-area-inset-bottom,0));
+  transform:translateX(-50%) translateY(8px);
+  background:#2a2a28;color:#f4f4f2;padding:8px 14px;border-radius:999px;
+  font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:40;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(min-width:720px){
+  .tiles{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <div class="date-nav">
+      <button class="ghost" type="button" id="prev" aria-label="前一天">‹</button>
+      <div class="date-wrap">
+        <b id="dateLabel">—</b>
+        <small id="dateSub"></small>
+        <input type="date" id="day">
+      </div>
+      <button class="ghost" type="button" id="next" aria-label="后一天">›</button>
+    </div>
+    <div class="count" id="taskCount">0/15</div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+</header>
+
+<main class="wrap">
+  <section class="panel on" id="tab-punch">
+    <div id="tasks"></div>
+  </section>
+
+  <section class="panel" id="tab-today">
+    <h2>今日结果</h2>
+    <p class="hint">点一下 +1，长按 −1</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="rates">
+      <span>预约率 <b id="bookingRate">—</b></span>
+      <span>到店率 <b id="visitRate">—</b></span>
+      <span>试驾率 <b id="driveRate">—</b></span>
+    </div>
+    <h2>本周</h2>
+    <p class="hint">按这周每天点过的自动加总</p>
+    <div class="week">
+      <div class="w"><strong id="wOrders">0/7</strong><span>订单</span></div>
+      <div class="w"><strong id="wDrives">0/18</strong><span>试驾</span></div>
+      <div class="w"><strong id="wBookings">0/28</strong><span>预约</span></div>
+    </div>
+    <h2>记录</h2>
+    <p class="hint">重点客户、试驾顾虑、下一步</p>
+    <textarea id="priority" placeholder="例如：王先生试驾后卡置换，周五给方案"></textarea>
+  </section>
+
+  <section class="panel" id="tab-more">
+    <h2>每日时间安排</h2>
+    <p class="hint">有接待时优先服务客户</p>
+    <div id="schedule"></div>
+    <h2 style="margin-top:22px">目标</h2>
+    <p class="hint">改这里，打卡文案会跟着变</p>
+    <div class="goals" id="goalBox"></div>
+    <h2>备份</h2>
+    <div class="btn-row">
+      <button class="btn" type="button" id="export">导出</button>
+      <button class="btn" type="button" id="import">导入</button>
+      <button class="btn" type="button" id="reset">重置当天打卡</button>
+      <button class="btn danger" type="button" id="clear">清空数据</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button type="button" class="on" data-tab="punch">打卡</button>
+  <button type="button" data-tab="today">今日</button>
+  <button type="button" data-tab="more">安排</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+const goalIds = ["orderGoal","driveFloor","driveGoal","bookingGoal","reserveGoal","qLeads","qOwners","qInvites","qHistory","qOnline","qPriority","qTomorrow"];
+const goalMeta = [
+  ["orderGoal","周订单"],["driveGoal","周试驾"],["bookingGoal","周预约"],
+  ["reserveGoal","3天预约"],["qLeads","每日线索"],["qOwners","老车主"],
+  ["qHistory","历史激活"],["qOnline","线上互动"],["qInvites","主动邀约"],
+  ["qPriority","重点客户"],["qTomorrow","明日跟进"]
+];
+const goalDefaults = {orderGoal:7, driveFloor:15, driveGoal:18, bookingGoal:28, reserveGoal:10, qLeads:5, qOwners:10, qInvites:5, qHistory:5, qOnline:5, qPriority:3, qTomorrow:3};
+const $ = id => document.getElementById(id);
+function n(id){
+  const el = $(id);
+  if (!el || el.value === "") return goalDefaults[id] ?? 0;
+  return Number(el.value);
+}
+function groups(){
+  return {
+    "客户开发": [
+      "新增"+n("qLeads")+"个有效线索，并标注来源",
+      "有效触达"+n("qOwners")+"位老车主，记录置换/增购/转介绍机会",
+      "激活"+n("qHistory")+"位历史未成交客户",
+      "完成"+n("qOnline")+"次线上客户互动或私信跟进"
+    ],
+    "邀约转化": [
+      "完成"+n("qInvites")+"组有针对性的主动邀约",
+      "为有意向客户提出具体日期和时间选择",
+      "确认未来3天预约（目标 "+n("reserveGoal")+" 组），并记录到店人数和体验重点"
+    ],
+    "试驾接待": [
+      "完成试驾前需求挖掘和体验重点确认",
+      "试驾后记录认可点、顾虑和下一步动作"
+    ],
+    "成交推进": [
+      "推进"+n("qPriority")+"位重点客户，明确具体障碍",
+      "为重点客户确定下一步行动和跟进时间"
+    ],
+    "个人经营": [
+      "发布或准备一条有价值的小红书内容",
+      "维护TSS客户群/车主社群的有效互动",
+      "完成当天数据记录和简短复盘",
+      "确定明天优先跟进的"+n("qTomorrow")+"位客户"
+    ]
+  };
+}
+const tilesMeta = [["invites","邀约"],["bookings","预约"],["visits","到店"],["drives","试驾"],["sdc","关单"],["orders","订单"]];
+const slots = [
+  ["09:00","09:30","客户盘点","筛重点成交、邀约客户、老车主；检查未来3天预约。"],
+  ["09:30","10:30","老车主经营","置换、增购、转介绍、活动邀请；记录需求和下一步。"],
+  ["10:30","11:30","历史线索激活","联系曾咨询、未到店、试驾未成交客户。"],
+  ["11:30","12:00","线上获客","准备/发布内容，回复小红书评论与私信。"],
+  ["13:00","15:00","接待与试驾","先挖需求，明确验证点；试驾后记录反馈和障碍。"],
+  ["15:00","16:00","第二轮邀约","新线索、未到店、待试驾；确认具体日期和时间。"],
+  ["16:00","17:00","重点客户推进","集中推进重点客户，解决预算、置换、家庭决策等障碍。"],
+  ["17:00","18:00","客户池与复盘","更新阶段、确认预约、安排明日重点客户。"]
+];
+let db = {};
+const key = () => $("day").value;
+const cur = () => db[key()] || {};
+const pct = (a,b) => b > 0 ? Math.round(a / b * 100) + "%" : "—";
+const weekdays = "日一二三四五六";
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function fmt(d){
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function paintDate(){
+  const [y,m,dd] = key().split("-").map(Number);
+  const d = new Date(y, m-1, dd);
+  $("dateLabel").textContent = m + "月" + dd + "日";
+  $("dateSub").textContent = (key() === todayStr() ? "今天 · " : "") + "周" + weekdays[d.getDay()];
+  highlightNow();
+}
+function buzz(){ if (navigator.vibrate) navigator.vibrate(10); }
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 1200);
+}
+function ensureGoal(id){
+  if ($(id)) return;
+  const h = document.createElement("input");
+  h.type = "hidden"; h.id = id; h.value = goalDefaults[id];
+  document.body.append(h);
+}
+
+function showTab(name){
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "tab-" + name));
+  document.querySelectorAll(".tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  sessionStorage.setItem("teslaSOP2_tab", name);
+  window.scrollTo(0, 0);
+}
+
+function saveGoals() {
+  const g = {};
+  goalIds.forEach(id => { if ($(id)) g[id] = $(id).value; });
+  localStorage.setItem("teslaSOP2_goals", JSON.stringify(g));
+  document.querySelectorAll("[data-task-label]").forEach(s => {
+    const [gi, ti] = s.dataset.taskLabel.split("-");
+    const items = Object.values(groups())[gi];
+    if (items && items[ti]) s.textContent = items[ti];
+  });
+  const scan = document.querySelector("[data-scan]");
+  if (scan) scan.textContent = "筛"+n("qPriority")+"位重点成交客户、"+n("qInvites")+"位邀约客户、"+n("qOwners")+"位老车主；检查未来3天预约。";
+  paintWeek();
+}
+
+function loadGoals() {
+  let g = {};
+  try { g = JSON.parse(localStorage.getItem("teslaSOP2_goals") || "{}"); } catch (e) { g = {}; }
+  goalIds.forEach(id => {
+    ensureGoal(id);
+    $(id).value = g[id] ?? goalDefaults[id];
+  });
+  saveGoals();
+}
+
+function saveDay() {
+  const d = cur();
+  tilesMeta.forEach(([id]) => { if ($(id)) d[id] = $(id).value; });
+  d.priority = $("priority").value;
+  db[key()] = d;
+  localStorage.setItem("teslaSOP2", JSON.stringify(db));
+  paintRates();
+  paintWeek();
+}
+
+function renderTasks() {
+  const root = $("tasks");
+  Object.entries(groups()).forEach(([name, items], gi) => {
+    const lab = document.createElement("div");
+    lab.className = "group-label";
+    lab.innerHTML = "<span>" + name + "</span><span data-gcount='" + gi + "'>0/" + items.length + "</span>";
+    root.append(lab);
+    items.forEach((t, ti) => {
+      const row = document.createElement("div");
+      row.className = "check";
+      const tick = document.createElement("span");
+      tick.className = "tick"; tick.textContent = "✓";
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.hidden = true; cb.dataset.task = gi + "-" + ti;
+      const s = document.createElement("span");
+      s.className = "txt";
+      s.dataset.taskLabel = gi + "-" + ti; s.textContent = t;
+      row.onclick = () => {
+        cb.checked = !cb.checked;
+        const d = cur();
+        d.tasks = d.tasks || {};
+        d.tasks[cb.dataset.task] = cb.checked;
+        db[key()] = d;
+        localStorage.setItem("teslaSOP2", JSON.stringify(db));
+        row.classList.toggle("done", cb.checked);
+        buzz();
+        taskProgress();
+      };
+      row.append(s, cb, tick);
+      root.append(row);
+    });
+  });
+}
+
+function taskProgress() {
+  const all = [...document.querySelectorAll("[data-task]")];
+  const d = cur();
+  let done = 0;
+  const gdone = {}, gtot = {};
+  all.forEach(c => {
+    c.checked = !!(d.tasks && d.tasks[c.dataset.task]);
+    c.parentElement.classList.toggle("done", c.checked);
+    const gi = c.dataset.task.split("-")[0];
+    gtot[gi] = (gtot[gi] || 0) + 1;
+    if (c.checked) { done++; gdone[gi] = (gdone[gi] || 0) + 1; }
+  });
+  Object.keys(gtot).forEach(gi => {
+    const el = document.querySelector("[data-gcount='" + gi + "']");
+    if (el) el.textContent = (gdone[gi] || 0) + "/" + gtot[gi];
+  });
+  $("taskCount").textContent = done + "/" + all.length;
+  $("bar").style.width = (all.length ? done / all.length * 100 : 0) + "%";
+}
+
+function renderTiles() {
+  tilesMeta.forEach(([id, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "tile";
+    b.innerHTML = "<strong id='" + id + "_n'>0</strong><em>" + label + "</em>";
+    const hid = document.createElement("input");
+    hid.type = "hidden"; hid.id = id; hid.value = "0";
+    b.append(hid);
+    const set = v => {
+      v = Math.max(0, v);
+      hid.value = v;
+      $(id + "_n").textContent = v;
+      saveDay(); buzz();
+    };
+    b.onclick = () => set(Number(hid.value) + 1);
+    let t;
+    b.addEventListener("pointerdown", e => {
+      if (e.button && e.button !== 0) return;
+      t = setTimeout(() => { set(Number(hid.value) - 1); t = null; }, 420);
+    });
+    ["pointerup","pointerleave","pointercancel"].forEach(ev => b.addEventListener(ev, () => clearTimeout(t)));
+    $("tiles").append(b);
+  });
+}
+
+function paintRates() {
+  const v = id => Number($(id).value || 0);
+  $("bookingRate").textContent = pct(v("bookings"), v("invites"));
+  $("visitRate").textContent = pct(v("visits"), v("bookings"));
+  $("driveRate").textContent = pct(v("drives"), v("visits"));
+}
+
+function weekDates() {
+  const [y,m,dd] = key().split("-").map(Number);
+  const dt = new Date(y, m-1, dd);
+  const offset = dt.getDay() === 0 ? -6 : 1 - dt.getDay();
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    const x = new Date(dt);
+    x.setDate(dt.getDate() + offset + i);
+    out.push(fmt(x));
+  }
+  return out;
+}
+function weekSum(field) {
+  return weekDates().reduce((s, k) => s + Number(db[k]?.[field] || 0), 0);
+}
+function paintWeek() {
+  $("wOrders").textContent = weekSum("orders") + "/" + n("orderGoal");
+  $("wDrives").textContent = weekSum("drives") + "/" + n("driveGoal");
+  $("wBookings").textContent = weekSum("bookings") + "/" + n("bookingGoal");
+}
+
+function renderSchedule() {
+  slots.forEach((s, i) => {
+    const el = document.createElement("div");
+    el.className = "slot";
+    el.innerHTML = "<time>" + s[0] + "</time><div><b>" + s[2] + "</b> <span" + (i===0?" data-scan":"") + ">" + s[3] + "</span></div>";
+    $("schedule").append(el);
+  });
+  highlightNow();
+}
+
+function highlightNow() {
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const toMin = t => { const [h,m] = t.split(":").map(Number); return h * 60 + m; };
+  document.querySelectorAll(".slot").forEach((el, i) => {
+    const on = key() === todayStr() && mins >= toMin(slots[i][0]) && mins < toMin(slots[i][1]);
+    el.classList.toggle("now", on);
+  });
+}
+
+function renderGoals() {
+  goalMeta.forEach(([id, label]) => {
+    const lab = document.createElement("label");
+    lab.innerHTML = "<span>" + label + "</span>";
+    const input = document.createElement("input");
+    input.type = "number"; input.min = "0"; input.id = id; input.value = goalDefaults[id];
+    input.inputMode = "numeric";
+    input.oninput = saveGoals;
+    lab.append(input);
+    $("goalBox").append(lab);
+  });
+}
+
+function load() {
+  const d = cur();
+  tilesMeta.forEach(([id]) => {
+    $(id).value = d[id] ?? "0";
+    $(id + "_n").textContent = $(id).value || 0;
+  });
+  $("priority").value = d.priority || "";
+  paintDate();
+  taskProgress();
+  paintRates();
+  paintWeek();
+}
+
+function shiftDay(delta){
+  const [y,m,dd] = key().split("-").map(Number);
+  $("day").value = fmt(new Date(y, m-1, dd + delta));
+  load();
+}
+
+try { db = JSON.parse(localStorage.getItem("teslaSOP2") || "{}"); } catch (e) { db = {}; }
+$("day").value = todayStr();
+renderGoals();
+renderTasks();
+renderTiles();
+renderSchedule();
+loadGoals();
+load();
+showTab(sessionStorage.getItem("teslaSOP2_tab") || "punch");
+document.querySelectorAll(".tabbar button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("day").onchange = load;
+$("prev").onclick = () => shiftDay(-1);
+$("next").onclick = () => shiftDay(1);
+$("priority").addEventListener("input", saveDay);
+$("reset").onclick = () => {
+  if (confirm("重置当天打卡？")) {
+    const d = cur();
+    d.tasks = {};
+    db[key()] = d;
+    localStorage.setItem("teslaSOP2", JSON.stringify(db));
+    taskProgress();
+    toast("已重置");
+  }
+};
+$("export").onclick = () => {
+  const g = {};
+  goalIds.forEach(id => g[id] = $(id)?.value);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({days: db, goals: g}, null, 2)], {type: "application/json"}));
+  a.download = "特斯拉销售SOP备份.json";
+  a.click();
+};
+$("import").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    db = data.days || data;
+    if (data.goals) localStorage.setItem("teslaSOP2_goals", JSON.stringify(data.goals));
+    localStorage.setItem("teslaSOP2", JSON.stringify(db));
+    loadGoals(); load(); toast("导入成功");
+  } catch (err) { toast("无法识别该文件"); }
+};
+$("clear").onclick = () => {
+  if (confirm("清空本机全部数据？")) {
+    localStorage.removeItem("teslaSOP2");
+    localStorage.removeItem("teslaSOP2_goals");
+    db = {}; loadGoals(); load(); toast("已清空");
+  }
+};
+setInterval(highlightNow, 60000);
+</script>
+</body>
+</html>
